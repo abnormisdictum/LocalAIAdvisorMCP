@@ -61,7 +61,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          image="$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')"
+          notes="Docker image: \`${image}:${GITHUB_REF_NAME#v}\`"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0   # release already exists
+          fi
           flags=""
           case "$GITHUB_REF_NAME" in *-*) flags="--prerelease";; esac
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes $flags \
-            --notes "Docker image: \`${IMAGE}:${GITHUB_REF_NAME#v}\`"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --generate-notes --notes "$notes" $flags
