@@ -1,0 +1,60 @@
+backend: llama-cpp
+cache_type_k: q8_0
+cache_type_v: q8_0
+# Hybrid Gated-DeltaNet model: only a few layers keep a KV cache, so 32K costs ~0.5 GiB at q8_0.
+context_size: 32768
+draft_model: llama-cpp/models/Qwen3.5-4B-DFlash-GGUF/Qwen3.5-4B-DFlash.Q8_0.gguf
+flash_attention: "on"
+function:
+    automatic_tool_parsing_fallback: true
+    grammar:
+        disable: true
+# Everything on GPU 1 (the 8 GB card). Set CUDA_DEVICE_ORDER=PCI_BUS_ID so indexes match nvidia-smi.
+gpu_layers: 9.9999999e+07
+known_usecases:
+    - chat
+main_gpu: "1"
+mmap: true
+mmlock: false
+n_draft: 15
+name: qwen3.5-4b-dflash
+options:
+    - use_jinja:true
+    - spec_type:draft-dflash
+    - spec_n_max:15
+    - draft_gpu_layers:99
+    - draft_cache_type_k:q8_0
+    - draft_cache_type_v:q8_0
+    - parallel:1
+    - n_ubatch:512
+    # "Low" thinking: Qwen3.5 has no effort levels, so depth is capped by a token budget.
+    - reasoning_budget:1024
+parameters:
+    model: llama-cpp/models/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_K_M.gguf
+    # Qwen3.5 thinking-mode sampling (general tasks)
+    temperature: 1.0
+    top_p: 0.95
+    top_k: 20
+    min_p: 0
+    presence_penalty: 1.5
+    repeat_penalty: 1
+reasoning_format: deepseek
+template:
+    use_tokenizer_template: true
+tensor_split: 0,1
+threads: 4
+
+# Advisor tool: every request to this model (API, Home Assistant, chats) can call ask_advisor,
+# which forwards hard questions to the 27B on the 3090 Ti.
+mcp:
+    remote: |
+        {
+          "mcpServers": {
+            "advisor": {
+              "url": "http://advisor-mcp:8000/mcp"
+            }
+          }
+        }
+agent:
+    # One advisor call plus a final answer needs ~3; a little headroom for other tools.
+    max_iterations: 5

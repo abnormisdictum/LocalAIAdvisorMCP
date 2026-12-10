@@ -1,0 +1,21 @@
+# Add this service to the compose file that runs your main LocalAI,
+# so both share a network and LocalAI can reach http://advisor-mcp:8000/mcp.
+
+services:
+  advisor-mcp:
+    image: ghcr.io/abnormisdictum/localaiadvisormcp:latest
+    # To build from source instead of pulling the published image:
+    # build: .
+    container_name: advisor-mcp
+    restart: unless-stopped
+    environment:
+      LOCALAI_URL: http://localai:8080            # <- your LocalAI service name and port
+      # LOCALAI_API_KEY: sk-...                   # only if LocalAI requires a key
+      ADVISOR_MODEL: Huihui-Qwen3.8-27B-abliterated-UD-DW-Q4_K_M
+      ADVISOR_EFFORT: medium
+      ADVISOR_MAX_TOKENS: "8192"
+      ADVISOR_TIMEOUT: "600"
+      ADVISOR_CONCURRENCY: "1"
+    # No ports needed: only LocalAI talks to it. Uncomment to test from the host.
+    # ports:
+    #   - "8765:8000"

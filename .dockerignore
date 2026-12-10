@@ -1,0 +1,6 @@
+.git
+.github
+examples
+__pycache__
+*.md
+docker-compose.yml
